@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>单机版BOSS计时器</title>
+  <link rel="stylesheet" href="https://cdn.staticfile.org/layui/2.8.18/css/layui.css">
+  <style>
+    body {
+      padding: 10px;
+      font-family: "Microsoft Yahei", sans-serif;
+      max-width: 1000px;
+      margin: 0 auto;
+      position: relative;
+      min-height: 90vh;
+    }
+    table {
+      margin: 0 auto;
+      width: 100%;
+      table-layout: fixed; /* 固定表格布局，确保列宽生效 */
+    }
+    li {
+      list-style: none;
+      padding: 5px 0;
+    }
+    #shijian {
+      font-size: 24px;
+      font-weight: bold;
+      text-align: center;
+      margin: 10px 0;
+      color: #333;
+    }
+    .add-boss-form {
+      background: #f8f8f8;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .batch-add-area {
+      margin-top: 15px;
+      padding: 15px;
+      background: #f0f8ff;
+      border-radius: 5px;
+      border: 1px solid #e6f7ff;
+    }
+    .form-row {
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .form-row label {
+      width: 100px;
+      text-align: right;
+      font-weight: 500;
+    }
+    .form-row input, .form-row textarea {
+      flex: 1;
+      max-width: 400px;
+    }
+    .btn-group {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .global-btn-group {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin: 15px 0;
+    }
+    .layui-table th {
+      text-align: center !important;
+    }
+    .layui-table th:hover {
+      background-color: #f5f5f5; /* 表头hover效果 */
+    }
+    .operation-btn {
+      margin: 2px !important;
+      width: 100%; /* 按钮宽度铺满单元格 */
+      box-sizing: border-box;
+    }
+    .expired {
+      color: red;
+      font-weight: bold;
+    }
+    .refreshed {
+      color: #FF5722;
+      font-weight: bold;
+    }
+    .half-time {
+      color: #FF5722;
+      font-weight: bold;
+    }
+    /* 时间相关列统一对齐样式 */
+    .time-column {
+      text-align: center !important;
+    }
+    /* 右下角悬浮提示框样式 - 增强醒目效果 + 永久显示 */
+    .refresh-tips-box {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      width: 360px; /* 加宽适配两个按钮 */
+      background: #fff8e1; /* 醒目浅黄色底色 */
+      border: 3px solid #ff9800; /* 橙色粗边框 */
+      border-radius: 8px;
+      padding: 15px; /* 增加内边距 */
+      box-shadow: 0 6px 16px rgba(255, 152, 0, 0.4); /* 橙色阴影 */
+      z-index: 9999;
+      display: block !important; /* 强制永久显示 */
+      animation: pulse 2s infinite; /* 呼吸闪烁动画 */
+      max-height: 70vh; /* 限制最大高度 */
+      overflow-y: auto; /* 超出滚动 */
+    }
+    /* 呼吸闪烁动画 */
+    @keyframes pulse {
+      0% { box-shadow: 0 6px 16px rgba(255, 152, 0, 0.4); }
+      50% { box-shadow: 0 8px 20px rgba(255, 111, 0, 0.7); }
+      100% { box-shadow: 0 6px 16px rgba(255, 152, 0, 0.4); }
+    }
+    .tips-box-title {
+      font-size: 16px; /* 加大标题字号 */
+      font-weight: bold;
+      color: #e64a19; /* 深橙色 */
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid #ffcc80;
+    }
+    .tips-content {
+      font-size: 14px; /* 加大内容字号 */
+      line-height: 1.8;
+      color: #212121;
+    }
+    .tips-item {
+      padding: 5px 0;
+      border-bottom: 1px dashed #ffcc80;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .tips-item:last-child {
+      border-bottom: none;
+    }
+    .tips-highlight {
+      color: #e64a19;
+      font-weight: bold;
+      font-size: 15px; /* 高亮文字再加大 */
+    }
+    /* 即将刷新的BOSS高亮 */
+    .tips-item.warning {
+      background-color: #ffe0b2;
+      padding: 8px 5px;
+      border-radius: 4px;
+    }
+    /* 提示框按钮样式 - 修改为并排显示 */
+    .tips-btn-group {
+      display: flex;
+      gap: 5px; /* 按钮之间的间距 */
+      align-items: center;
+    }
+    .tips-dead-btn, .tips-clear-btn {
+      border: none;
+      border-radius: 3px;
+      padding: 4px 10px; /* 调整按钮内边距 */
+      font-size: 12px;
+      cursor: pointer;
+      font-weight: bold;
+      white-space: nowrap; /* 防止文字换行 */
+    }
+    .tips-dead-btn {
+      background: #ff5722;
+      color: white;
+    }
+    .tips-clear-btn {
+      background: #607D8B;
+      color: white;
+    }
+    .tips-dead-btn:hover {
+      background: #e64a19;
+    }
+    .tips-clear-btn:hover {
+      background: #455A64;
+    }
+    /* 空提示文本样式 */
+    .tips-empty {
+      color: #999;
+      text-align: center;
+      font-style: italic;
+    }
+    /* 排序/操作按钮样式 - 调整为紧凑布局 */
+    .sort-btn-group {
+      display: flex;
+      gap: 2px;
+      justify-content: center;
+      align-items: center;
+    }
+    .sort-up-btn, .sort-down-btn, .sort-dead-btn, .sort-clear-btn {
+      border: none;
+      border-radius: 3px;
+      padding: 2px 6px;
+      font-size: 12px;
+      cursor: pointer;
+      width: 28px;
+      height: 24px;
+      line-height: 18px;
+      flex-shrink: 0;
+    }
+    .sort-up-btn, .sort-down-btn {
+      background-color: #1E9FFF;
+      color: white;
+    }
+    .sort-dead-btn {
+      background-color: #ff5722;
+      color: white;
+      font-weight: bold;
+    }
+    .sort-clear-btn {
+      background-color: #607D8B;
+      color: white;
+      font-weight: bold;
+    }
+    .sort-up-btn:hover, .sort-down-btn:hover {
+      background-color: #0b80d0;
+    }
+    .sort-dead-btn:hover {
+      background-color: #e64a19;
+    }
+    .sort-clear-btn:hover {
+      background-color: #455A64;
+    }
+  </style>
+</head>
+<body>
+<div id="shijian"></div> <!-- 显示当前时间 -->
+
+<!-- 新增BOSS表单 -->
+<div class="add-boss-form">
+  <h3 style="margin-top: 0; text-align: center; color: #1E9FFF;">添加新BOSS</h3>
+  <div class="form-row">
+    <label>地图名：</label>
+    <input type="text" id="new_map_name" name="new_map_name" placeholder="请输入地图名称" class="layui-input">
+  </div>
+  <div class="form-row">
+    <label>BOSS名称：</label>
+    <input type="text" id="new_mob_name" name="new_mob_name" placeholder="请输入BOSS名称" class="layui-input">
+  </div>
+  <div class="form-row">
+    <label>刷新间隔：</label>
+    <input type="text" id="new_flush_time" name="new_flush_time" placeholder="刷新间隔(分钟)" class="layui-input" value="60">
+    <span style="color: #666; font-size: 12px;">默认60分钟(1小时)</span>
+  </div>
+  <div class="btn-group">
+    <button id="new_mob" class="layui-btn layui-btn-normal">添加单个BOSS</button>
+    <button id="batch_add_btn" class="layui-btn layui-btn-warm">批量添加BOSS</button>
+    <!-- 移除：重置表单、清空所有数据 按钮 -->
+  </div>
+  
+  <!-- 批量添加区域 -->
+  <div class="batch-add-area" id="batch_add_area" style="display: none;">
+    <h4 style="margin-top: 0; color: #FF8C00;">批量添加BOSS</h4>
+    <textarea id="batch_boss_text" class="layui-textarea" rows="8" placeholder="格式：地图名|BOSS名|刷新间隔(分钟)
+示例：
+封魔谷|虹魔教主|60
+祖玛寺庙|祖玛教主|120
+沃玛森林|沃玛教主|80"></textarea>
+    <button id="do_batch_add" class="layui-btn layui-btn-danger" style="margin-top: 10px;">执行批量添加</button>
+  </div>
+</div>
+
+<!-- 全局操作按钮组 -->
+<div class="global-btn-group">
+  <button onclick="batchHalfTimeAll()" class="layui-btn layui-btn-warning">一键所有BOSS刷新间隔减半</button>
+  <button onclick="batchRestoreTimeAll()" class="layui-btn layui-btn-info">一键恢复所有BOSS原始间隔</button>
+</div>
+
+<table class="layui-table" lay-size="sm">
+  <colgroup>
+    <col width="120">      <!-- 地图名 -->
+    <col width="120">      <!-- 怪物名 -->
+    <col width="140">      <!-- 剩余时间 -->
+    <col width="140">      <!-- 操作列（↑↓死清） -->
+    <col width="180">      <!-- 死亡时间 -->
+    <col width="140">      <!-- 刷新间隔 -->
+    <col width="*">        <!-- 剩余空间 -->
+  </colgroup>
+  <thead>
+    <tr align="center">
+      <th>地图名</th>
+      <th>怪物名</th>
+      <th class="time-column">剩余时间</th>
+      <th>操作</th>
+      <th class="time-column">死亡时间</th>
+      <th class="time-column">刷新间隔</th>
+    </tr>
+  </thead>
+  <tbody id="show_body">
+    <!-- 动态内容会在这里生成 -->
+  </tbody>
+</table>
+
+<!-- 右下角刷新提示框 - 永久显示 -->
+<div class="refresh-tips-box" id="refreshTipsBox">
+  <div class="tips-box-title">🚨 所有BOSS刷新时间</div>
+  <div class="tips-content" id="tipsContent">
+    <div class="tips-empty">暂无BOSS数据，请先添加</div>
+  </div>
+</div>
+
+<center>
+  <button onclick="open_setting()" class="layui-btn layui-btn-primary">设置</button>
+  <button onclick="export_data()" class="layui-btn layui-btn-normal">导出数据</button>
+  <button onclick="import_data()" class="layui-btn layui-btn-normal">导入数据</button>
+  
+  <div style="margin-top: 20px; color: #666; font-size: 12px;">
+    提示：所有数据保存在浏览器本地，清空浏览器缓存会丢失数据，建议定期导出备份
+  </div>
+</center>
+
+<!-- 导入数据的隐藏输入框 -->
+<input type="file" id="import_file" accept=".json" style="display: none;" onchange="handleFileImport(event)">
+
+<!-- 引入layui的JS -->
+<script src="https://cdn.staticfile.org/layui/2.8.18/layui.js"></script>
+<script>
+var $, layer;
+// 语音提示标记，避免重复提示
+var voiceTipsFlag = {};
+// 存储所有BOSS的刷新时间列表
+var allBossList = [];
+// 本地存储键名
+const STORAGE_KEY = 'boss_timer_data';
+// 提示阈值：2分钟（120秒）
+const TIPS_THRESHOLD = 2 * 60;
+
+// 初始化数据结构
+function initData() {
+  const data = localStorage.getItem(STORAGE_KEY);
+  if (!data) {
+    saveData([]);
+    return [];
+  }
+  try {
+    return JSON.parse(data);
+  } catch (e) {
+    saveData([]);
+    return [];
+  }
+}
+
+// 保存数据到本地存储
+function saveData(bosses) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(bosses));
+}
+
+// 获取BOSS数据
+function getBosses() {
+  return initData();
+}
+
+// 生成唯一ID
+function generateId() {
+  return Date.now() + Math.floor(Math.random() * 1000);
+}
+
+// 格式化秒数为 时:分:秒 格式
+function formatTime(seconds, isExpired) {
+  // 手动标记失效显示"已失效"
+  if (isExpired) return '<span class="expired">已失效</span>';
+  // 超时未手动标记失效显示"已刷新"
+  if (seconds < 0) return '<span class="refreshed">已刷新</span>';
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = Math.floor(seconds % 60);
+  return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+}
+
+// 格式化秒数为 小时/分钟/秒 用于提示框
+function formatMinSec(seconds, isExpired) {
+  if (isExpired) return "<span style='color:red;'>已失效</span>";
+  if (seconds < 0) return "<span style='color:#FF5722;'>已刷新</span>";
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = Math.floor(seconds % 60);
+  
+  if (h > 0) {
+    return `${h}小时${m}分${s}秒`;
+  } else if (m > 0) {
+    return `${m}分${s}秒`;
+  } else {
+    return `${s}秒`;
+  }
+}
+
+// 语音提示函数
+function voiceTips(text) {
+  // 检查浏览器是否支持语音合成
+  if (!('speechSynthesis' in window)) {
+    layer.msg('当前浏览器不支持语音提示功能', {icon: 0});
+    return;
+  }
+  
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = 'zh-CN';
+  utterance.volume = 1; // 音量 0-1
+  utterance.rate = 1;   // 语速 0.1-10
+  utterance.pitch = 1;  // 音调 0-2
+  window.speechSynthesis.speak(utterance);
+}
+
+// 更新右下角提示框 - 永久显示非失效的BOSS
+function updateTipsBox() {
+  const tipsContent = document.getElementById('tipsContent');
+  
+  // 过滤掉标记为失效的BOSS
+  const validBossList = allBossList.filter(item => !item.isExpired);
+  
+  if (validBossList.length === 0) {
+    tipsContent.innerHTML = '<div class="tips-empty">暂无有效BOSS数据，请添加BOSS</div>';
+  } else {
+    // 提示框按剩余时间升序排序，即将刷新的排在前面
+    const sortedList = [...validBossList].sort((a, b) => a.remaining - b.remaining);
+    
+    let html = '';
+    sortedList.forEach(item => {
+      // 剩余≤2分钟的添加警告样式
+      const isWarning = item.remaining <= TIPS_THRESHOLD && item.remaining > 0;
+      const itemClass = isWarning ? 'tips-item warning' : 'tips-item';
+      
+      html += `<div class="${itemClass}">
+        <div>
+          ${item.mapName} - <span class="tips-highlight">${item.name}</span> 
+          剩余: ${formatMinSec(item.remaining, item.isExpired)}
+        </div>
+        <div class="tips-btn-group">
+          <button class="tips-dead-btn" onclick="boss_si(${item.id})">死</button>
+          <button class="tips-clear-btn" onclick="boss_clear(${item.id})">清</button>
+        </div>
+      </div>`;
+    });
+    tipsContent.innerHTML = html;
+  }
+}
+
+// 向上移动BOSS排序
+function moveBossUp(bossId) {
+  const bosses = getBosses();
+  const index = bosses.findIndex(b => b.id === bossId);
+  
+  if (index > 0) {
+    // 交换当前BOSS和上一个的位置
+    [bosses[index], bosses[index - 1]] = [bosses[index - 1], bosses[index]];
+    saveData(bosses);
+    updateBossTimers();
+    layer.msg('已上移', {icon: 1, time: 800});
+  } else {
+    layer.msg('已是最顶部', {icon: 0, time: 800});
+  }
+}
+
+// 向下移动BOSS排序
+function moveBossDown(bossId) {
+  const bosses = getBosses();
+  const index = bosses.findIndex(b => b.id === bossId);
+  
+  if (index < bosses.length - 1) {
+    // 交换当前BOSS和下一个的位置
+    [bosses[index], bosses[index + 1]] = [bosses[index + 1], bosses[index]];
+    saveData(bosses);
+    updateBossTimers();
+    layer.msg('已下移', {icon: 1, time: 800});
+  } else {
+    layer.msg('已是最底部', {icon: 0, time: 800});
+  }
+}
+
+// 标记BOSS时间失效
+function boss_clear(bossId) {
+  const bosses = getBosses();
+  const boss = bosses.find(b => b.id === bossId);
+  
+  if (boss) {
+    // 添加失效标记
+    boss.isExpired = true;
+    // 将剩余时间设为-1，触发特殊显示
+    boss.daojishi = -1;
+    // 清空死亡时间，避免自动计算
+    boss.deadTime = null;
+    voiceTipsFlag[boss.id] = false;
+    saveData(bosses);
+    updateBossTimers();
+    layer.msg('已标记为失效', {icon: 1, time: 800});
+  }
+}
+
+// 解析时间输入（支持 2:30 格式）为秒
+function parseTimeInput(input) {
+  if (input.includes(':')) {
+    const [h, m] = input.split(':').map(Number);
+    return h * 3600 + m * 60;
+  }
+  // 输入为分钟，转成秒
+  return parseInt(input) * 60 || 0;
+}
+
+// 更新BOSS倒计时（全程以秒为单位，取消自动排序）
+function updateBossTimers() {
+  const bosses = getBosses();
+  const now = Date.now();
+  allBossList = []; // 重置所有BOSS列表
+  
+  bosses.forEach(boss => {
+    let totalSeconds = 0;
+    let isExpired = boss.isExpired || false;
+    
+    // 如果手动标记了失效，直接保留状态
+    if (isExpired) {
+      totalSeconds = -1;
+    } else if (boss.deadTime && boss.flushTime) {
+      // 计算剩余秒数
+      const deadTimestamp = new Date(boss.deadTime).getTime();
+      totalSeconds = Math.floor((deadTimestamp + boss.flushTime * 1000 - now) / 1000);
+      boss.daojishi = totalSeconds;
+
+      // 剩余时间≤阈值时触发语音提示（避免重复）
+      if (totalSeconds <= TIPS_THRESHOLD && totalSeconds > 0 && !voiceTipsFlag[boss.id]) {
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = totalSeconds % 60;
+        const tipsText = `${boss.mapName}的${boss.name}还有${minutes}分${seconds}秒刷新`;
+        voiceTips(tipsText);
+        layer.msg(tipsText, {icon: 6, time: 5000});
+        voiceTipsFlag[boss.id] = true;
+      } else if (totalSeconds <= 0) {
+        voiceTipsFlag[boss.id] = false;
+      }
+    } else {
+      // 未标记死亡的BOSS，剩余时间设为刷新间隔（秒）
+      totalSeconds = boss.flushTime || 3600;
+      boss.daojishi = totalSeconds;
+    }
+    
+    // 添加到所有BOSS列表（用于提示框显示）
+    allBossList.push({
+      id: boss.id,
+      name: boss.name,
+      mapName: boss.mapName,
+      remaining: totalSeconds,
+      isExpired: isExpired
+    });
+  });
+  
+  updateTipsBox(); // 更新提示框显示非失效BOSS
+  saveData(bosses);
+  flush_body(bosses); // 直接使用原顺序渲染表格，取消自动排序
+}
+
+// 修改BOSS已死亡时间
+function change_mob_time(boss_id) {
+  layer.prompt({
+    title: 'BOSS已经死了多久(分)PS：支持输入2:30代表2小时30分钟',
+    value: 0,
+    formType: 0
+  }, function (minute, index3) {
+    layer.close(index3);
+    const seconds = parseTimeInput(minute);
+    const bosses = getBosses();
+    const boss = bosses.find(b => b.id === boss_id);
+    
+    if (boss) {
+      // 清除失效标记
+      boss.isExpired = false;
+      const deadTime = new Date(Date.now() - seconds * 1000);
+      boss.deadTime = deadTime.toISOString();
+      boss.daojishi = Math.floor((deadTime.getTime() + boss.flushTime * 1000 - Date.now()) / 1000);
+      voiceTipsFlag[boss.id] = false;
+      saveData(bosses);
+      updateBossTimers();
+      layer.msg('修改成功！', {icon: 1});
+    }
+  });
+}
+
+// 修改地图名
+function change_map_name(boss_id) {
+  const bosses = getBosses();
+  const boss = bosses.find(b => b.id === boss_id);
+  
+  if (!boss) return;
+  
+  layer.prompt({
+    title: 'BOSS刷新在哪个地图？',
+    value: boss.mapName || '',
+    formType: 0
+  }, function (name, index3) {
+    layer.close(index3);
+    boss.mapName = name.trim();
+    saveData(bosses);
+    updateBossTimers();
+    layer.msg('修改成功！', {icon: 1});
+  });
+}
+
+// 修改BOSS剩余刷新时间
+function change_mob_time_s(boss_id) {
+  layer.prompt({
+    title: 'BOSS还有多久刷新(分)PS：支持输入2:30代表2小时30分钟',
+    value: 0,
+    formType: 0
+  }, function (minute, index3) {
+    layer.close(index3);
+    const seconds = parseTimeInput(minute);
+    const bosses = getBosses();
+    const boss = bosses.find(b => b.id === boss_id);
+    
+    if (boss) {
+      // 清除失效标记
+      boss.isExpired = false;
+      const deadTime = new Date(Date.now() + seconds * 1000 - boss.flushTime * 1000);
+      boss.deadTime = deadTime.toISOString();
+      boss.daojishi = seconds;
+      voiceTipsFlag[boss.id] = false;
+      saveData(bosses);
+      updateBossTimers();
+      layer.msg('修改成功！', {icon: 1});
+    }
+  });
+}
+
+// 修改BOSS刷新间隔（输入分钟，存储为秒）
+function change_mob_flush(boss_id) {
+  const bosses = getBosses();
+  const boss = bosses.find(b => b.id === boss_id);
+  
+  if (!boss) return;
+  
+  // 当前刷新间隔（秒）转成分钟显示
+  const currentMinutes = Math.floor((boss.originalFlushTime || boss.flushTime) / 60);
+  
+  layer.prompt({
+    title: 'BOSS多久刷新一次(分钟)?',
+    value: currentMinutes,
+    formType: 0
+  }, function (min, index2) {
+    layer.close(index2);
+    const totalSeconds = parseInt(min) * 60 || 0;
+    if(totalSeconds <= 0) {
+      layer.msg('刷新间隔必须大于0分钟！', {icon:2});
+      return;
+    }
+      
+    boss.flushTime = totalSeconds;
+    boss.originalFlushTime = totalSeconds;
+    boss.isHalfTime = false;
+    voiceTipsFlag[boss.id] = false;
+    
+    saveData(bosses);
+    updateBossTimers();
+    layer.msg('修改成功！', {icon: 1});
+  });
+}
+
+// 批量将所有BOSS刷新间隔减半
+function batchHalfTimeAll() {
+  const bosses = getBosses();
+  
+  if (bosses.length === 0) {
+    layer.msg('暂无BOSS数据，无需操作！', {icon: 0});
+    return;
+  }
+  
+  layer.confirm('确认要将所有BOSS的刷新间隔减半吗？', {
+    btn: ['确认', '取消'],
+    icon: 3
+  }, function() {
+    let changedCount = 0;
+    
+    bosses.forEach(boss => {
+      if (!boss.originalFlushTime) {
+        boss.originalFlushTime = boss.flushTime;
+      }
+      
+      if (!boss.isHalfTime) {
+        boss.flushTime = Math.floor(boss.originalFlushTime / 2);
+        boss.isHalfTime = true;
+        changedCount++;
+        voiceTipsFlag[boss.id] = false;
+      }
+    });
+    
+    saveData(bosses);
+    updateBossTimers();
+    
+    if (changedCount > 0) {
+      layer.msg(`成功将 ${changedCount} 个BOSS的刷新间隔减半！`, {icon: 1});
+    } else {
+      layer.msg('所有BOSS的刷新间隔都已是减半状态！', {icon: 0});
+    }
+  });
+}
+
+// 批量恢复所有BOSS原始刷新间隔
+function batchRestoreTimeAll() {
+  const bosses = getBosses();
+  
+  if (bosses.length === 0) {
+    layer.msg('暂无BOSS数据，无需操作！', {icon: 0});
+    return;
+  }
+  
+  layer.confirm('确认要恢复所有BOSS的原始刷新间隔吗？', {
+    btn: ['确认', '取消'],
+    icon: 3
+  }, function() {
+    let changedCount = 0;
+    
+    bosses.forEach(boss => {
+      if (boss.originalFlushTime && boss.isHalfTime) {
+        boss.flushTime = boss.originalFlushTime;
+        boss.isHalfTime = false;
+        changedCount++;
+        voiceTipsFlag[boss.id] = false;
+      }
+    });
+    
+    saveData(bosses);
+    updateBossTimers();
+    
+    if (changedCount > 0) {
+      layer.msg(`成功恢复 ${changedCount} 个BOSS的原始刷新间隔！`, {icon: 1});
+    } else {
+      layer.msg('没有需要恢复的BOSS刷新间隔！', {icon: 0});
+    }
+  });
+}
+
+// BOSS编辑（删除/改名）
+function boss_edit(boss_name, boss_id) {
+  layer.confirm(`你要对【${boss_name}】做什么？`, {
+    btn: ['删除BOSS', '修改名字']
+  }, function () {
+    boss_remove(boss_name, boss_id);
+  }, function () {
+    change_mob_name(boss_name, boss_id);
+  });
+}
+
+// 修改BOSS名字
+function change_mob_name(boss_name, boss_id) {
+  layer.prompt({
+    title: '修改BOSS名字',
+    value: boss_name,
+    formType: 0
+  }, function (name, index) {
+    layer.close(index);
+    const bosses = getBosses();
+    const boss = bosses.find(b => b.id === boss_id);
+    
+    if (boss) {
+      boss.name = name.trim();
+      saveData(bosses);
+      updateBossTimers();
+      layer.msg('修改成功！', {icon: 1});
+    }
+  });
+}
+
+// 删除BOSS
+function boss_remove(boss_name, boss_id) {
+  layer.confirm(`确认删除【${boss_name}】的记录吗？`, {
+    btn: ['确认', '取消'],
+    icon: 3
+  }, function () {
+    let bosses = getBosses();
+    bosses = bosses.filter(b => b.id !== boss_id);
+    delete voiceTipsFlag[boss_id];
+    saveData(bosses);
+    updateBossTimers();
+    layer.msg('删除成功！', {icon: 1});
+  });
+}
+
+// BOSS标记为死亡
+function boss_si(boss_id) {
+  const bosses = getBosses();
+  const boss = bosses.find(b => b.id === boss_id);
+  
+  if (boss) {
+    // 清除失效标记
+    boss.isExpired = false;
+    boss.deadTime = new Date().toISOString();
+    voiceTipsFlag[boss.id] = false;
+    saveData(bosses);
+    updateBossTimers();
+    layer.msg('已标记BOSS死亡，开始计时！', {icon: 1});
+  }
+}
+
+// 创建单个新BOSS（输入分钟，存储为秒）
+function create_mob() {
+  const new_mob_name = $('#new_mob_name').val().trim();
+  const new_map_name = $('#new_map_name').val().trim();
+  let new_flush_minute = $('#new_flush_time').val().trim() || 60;
+  
+  if (!new_mob_name) {
+    layer.msg('BOSS名称不能为空！', {icon: 2});
+    $('#new_mob_name').focus();
+    return;
+  }
+  
+  if (!new_map_name) {
+    layer.msg('地图名称不能为空！', {icon: 2});
+    $('#new_map_name').focus();
+    return;
+  }
+  
+  new_flush_minute = parseInt(new_flush_minute);
+  if (isNaN(new_flush_minute) || new_flush_minute <= 0) {
+    layer.msg('刷新间隔必须是大于0的数字！', {icon: 2});
+    $('#new_flush_time').val('60').focus();
+    return;
+  }    
+  // 转成秒存储
+  const new_flush_seconds = new_flush_minute * 60;
+
+  const newBoss = {
+    id: generateId(),
+    name: new_mob_name,
+    mapName: new_map_name,
+    flushTime: new_flush_seconds,
+    originalFlushTime: new_flush_seconds,
+    isHalfTime: false,
+    isExpired: false, // 新增失效标记，默认false
+    deadTime: null,
+    daojishi: new_flush_seconds
+  };
+  
+  const bosses = getBosses();
+  bosses.push(newBoss);
+  saveData(bosses);
+  
+  layer.msg('BOSS添加成功！', {icon: 1});
+  updateBossTimers();
+  // 移除：重置表单函数调用（resetAddForm()）
+}
+
+// 批量添加BOSS
+function batchCreateMob() {
+  const batchText = $('#batch_boss_text').val().trim();
+  
+  if (!batchText) {
+    layer.msg('请输入批量添加的BOSS信息！', {icon: 2});
+    return;
+  }
+  
+  const lines = batchText.split('\n');
+  const bossList = [];
+  
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+    
+    const parts = line.split('|');
+    if (parts.length < 2) {
+      layer.msg(`第${i+1}行格式错误，请检查！`, {icon: 2});
+      return;
+    }
+    
+    const mapName = parts[0].trim();
+    const bossName = parts[1].trim();
+    const flushMinute = parseInt(parts[2] || '60');
+    
+    if (!mapName || !bossName) {
+      layer.msg(`第${i+1}行：地图名和BOSS名不能为空！`, {icon: 2});
+      return;
+    }
+    
+    if (isNaN(flushMinute) || flushMinute <= 0) {
+      layer.msg(`第${i+1}行：刷新间隔必须是大于0的数字！`, {icon: 2});
+      return;
+    }
+    
+    bossList.push({
+      mapName,
+      bossName,
+      flushSeconds: flushMinute * 60
+    });
+  }
+  
+  layer.confirm(`确认要批量添加 ${bossList.length} 个BOSS吗？`, {
+    btn: ['确认', '取消'],
+    icon: 3
+  }, function() {
+    const bosses = getBosses();
+    let successCount = 0;
+    
+    bossList.forEach(boss => {
+      const newBoss = {
+        id: generateId(),
+        name: boss.bossName,
+        mapName: boss.mapName,
+        flushTime: boss.flushSeconds,
+        originalFlushTime: boss.flushSeconds,
+        isHalfTime: false,
+        isExpired: false, // 新增失效标记，默认false
+        deadTime: null,
+        daojishi: boss.flushSeconds
+      };
+      bosses.push(newBoss);
+      successCount++;
+    });
+    
+    saveData(bosses);
+    updateBossTimers();
+    layer.msg(`批量添加完成！成功添加 ${successCount} 个BOSS`, {icon: 1});
+    $('#batch_boss_text').val('');
+  });
+}
+
+// 移除：重置表单函数（resetAddForm()），无需保留
+
+// 移除：清空所有数据函数（clearAllData()），无需保留
+
+// 导出数据
+function export_data() {
+  const data = getBosses();
+  const jsonStr = JSON.stringify(data, null, 2);
+  const blob = new Blob([jsonStr], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `boss_timer_${new Date().getTime()}.json`;
+  a.click();
+  
+  URL.revokeObjectURL(url);
+  layer.msg('数据导出成功！', {icon: 1});
+}
+
+// 导入数据
+function import_data() {
+  $('#import_file').click();
+}
+
+// 处理文件导入
+function handleFileImport(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (Array.isArray(data)) {
+        // 兼容旧数据（分钟转秒）
+        const processedData = data.map(boss => {
+          const flushSeconds = boss.flushTime > 3600 ? boss.flushTime : boss.flushTime * 60;
+          const originalSeconds = boss.originalFlushTime > 3600 ? boss.originalFlushTime : (boss.originalFlushTime || flushSeconds);
+          
+          return {
+            id: boss.id || generateId(),
+            name: boss.name || '未知BOSS',
+            mapName: boss.mapName || '未知地图',
+            flushTime: flushSeconds,
+            originalFlushTime: originalSeconds,
+            isHalfTime: boss.isHalfTime || false,
+            isExpired: boss.isExpired || false, // 兼容导入数据的失效标记
+            deadTime: boss.deadTime || null,
+            daojishi: boss.daojishi !== undefined ? boss.daojishi : flushSeconds
+          };
+        });
+        
+        layer.confirm('确认导入数据吗？将覆盖现有所有数据！', {
+          btn: ['确认导入', '取消'],
+          icon: 3
+        }, function() {
+          saveData(processedData);
+          voiceTipsFlag = {};
+          updateBossTimers();
+          layer.msg('数据导入成功！', {icon: 1});
+        });
+      } else {
+        layer.msg('导入文件格式错误！', {icon: 2});
+      }
+    } catch (e) {
+      layer.msg('导入文件解析失败！', {icon: 2});
+    }
+  };
+  reader.readAsText(file);
+  $('#import_file').val('');
+}
+
+// 刷新表格内容
+function flush_body(bosses) {
+  const body = $('#show_body');
+  let str = '';
+
+  if (bosses && bosses.length) {
+    bosses.forEach(boss => {
+      const daojishi = boss.daojishi !== undefined ? formatTime(boss.daojishi, boss.isExpired) : '00:00:00';
+      const deadTime = boss.deadTime ? new Date(boss.deadTime).toLocaleString() : '未记录';
+      // 刷新间隔（秒）转成分钟显示
+      let flushTimeDisplay = Math.floor(boss.flushTime / 60) + ' 分钟';
+      if (boss.isHalfTime) {
+        flushTimeDisplay = `<span class="half-time">${flushTimeDisplay} (减半)</span>`;
+      }
+
+      str += `
+        <tr>
+          <td><button class="layui-btn layui-btn-primary layui-btn-xs operation-btn" onclick="change_map_name(${boss.id})">${boss.mapName || '未知地图'}</button></td>
+          <td><button class="layui-btn layui-btn-danger layui-btn-xs operation-btn" onclick="boss_edit('${boss.name || '未知BOSS'}', ${boss.id})">${boss.name || '未知BOSS'}</button></td>
+          <td class="time-column"><button class="layui-btn layui-btn-primary layui-btn-xs operation-btn" onclick="change_mob_time_s(${boss.id})">${daojishi}</button></td>
+          <td style="text-align: center;">
+            <div class="sort-btn-group">
+              <button class="sort-up-btn" onclick="moveBossUp(${boss.id})">↑</button>
+              <button class="sort-down-btn" onclick="moveBossDown(${boss.id})">↓</button>
+              <button class="sort-dead-btn" onclick="boss_si(${boss.id})">死</button>
+              <button class="sort-clear-btn" onclick="boss_clear(${boss.id})">清</button>
+            </div>
+          </td>
+          <td class="time-column"><button class="layui-btn layui-btn-normal layui-btn-xs operation-btn" onclick="change_mob_time(${boss.id})">${deadTime}</button></td>
+          <td class="time-column"><button class="layui-btn layui-btn-primary layui-btn-xs operation-btn" onclick="change_mob_flush(${boss.id})">${flushTimeDisplay}</button></td>
+        </tr>
+      `;
+    });
+  } else {
+    str += '<tr><td colspan="6" style="text-align:center; padding: 20px;">暂无BOSS数据，请添加BOSS</td></tr>';
+  }
+
+  body.html(str);
+}
+
+// 打开设置面板
+function open_setting() {
+  layer.open({
+    type: 1,
+    skin: 'layui-layer-rim',
+    area: ['420px', '400px'],
+    title: '设置面板',
+    content: `
+      <div style="padding: 20px;">
+        <div style="margin-bottom: 10px;">
+          <h4 style="margin-top: 0;">计时设置</h4>
+          <p>• 自动刷新：已开启（每秒更新）</p>
+          <p>• 数据存储：本地浏览器存储</p>
+          <p>• 时间显示：24小时制 时:分:秒</p>
+          <p>• 表格排序：手动调节，取消自动排序</p>
+          <p>• 提示框排序：按剩余时间升序</p>
+          <p>• 刷新间隔单位：分钟（内部存储为秒）</p>
+          <p>• 提示阈值：剩余≤2分钟自动提醒</p>
+          <p>• 提示框状态：仅显示非失效的BOSS</p>
+        </div>
+        <div>
+          <h4>功能说明</h4>
+          <p>• ↑↓：手动调节BOSS在表格中的位置</p>
+          <p>• 死：快速标记BOSS死亡，开始倒计时</p>
+          <p>• 清：标记BOSS时间失效，显示"已失效"且不显示在提示框</p>
+          <p>• 一键所有减半/恢复：批量处理所有BOSS的刷新间隔</p>
+          <p>• 剩余≤2分钟时自动语音+弹窗提示</p>
+          <p>• 减半状态会在刷新间隔列标红提示</p>
+          <p>• 提示框中剩余≤2分钟的BOSS会高亮显示</p>
+          <p>• 操作列集成排序+标记死亡+标记失效，更便捷</p>
+          <p>• 提示框新增"清"按钮，支持快速标记失效</p>
+        </div>
+      </div>
+    `
+  });
+}
+
+// 刷新系统时间
+function flush_time() {
+  const now = new Date();
+  const timeStr = now.toTimeString().split(' ')[0];
+  $('#shijian').html(timeStr);
+  setTimeout(flush_time, 1000);
+}
+
+// 初始化添加表单
+function initAddForm() {
+  $('#new_mob').off('click').on('click', create_mob);
+  // 移除：重置表单按钮绑定（$('#reset_form').off(...）
+  // 移除：清空所有数据按钮绑定（$('#clear_all').off(...）
+  $('#batch_add_btn').off('click').on('click', function() {
+    $('#batch_add_area').toggle();
+    $(this).text($('#batch_add_area').is(':visible') ? '收起批量添加' : '批量添加BOSS');
+  });
+  $('#do_batch_add').off('click').on('click', batchCreateMob);
+  
+  $('#new_mob_name, #new_map_name, #new_flush_time').off('keydown').on('keydown', function(e) {
+    if (e.keyCode === 13) {
+      create_mob();
+    }
+  });
+}
+
+// 初始化layui
+layui.use(['jquery', 'layer'], function () {
+  $ = layui.jquery;
+  layer = layui.layer;
+
+  initAddForm();
+  initData();
+  flush_time();
+  updateBossTimers();
+  setInterval(updateBossTimers, 1000);
+});
+</script>
+</body>
+</html>
